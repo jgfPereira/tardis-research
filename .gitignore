@@ -1,0 +1,21 @@
+# Build products and local experiments
+target/
+/runs/
+*.class
+*.log
+*.pkl
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Local IDE and OS files
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.zip binary
+*.pdf binary
+*.png binary
+*.csv -text
+data/orekit/** -text
+evaluation/reference/** -text
+evaluation/original-config/** -text

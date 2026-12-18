@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "Please cite the dissertation when referring to the research and identify the code revision used."
+type: software
+title: "TaRDIS satellite swarm membership and visibility prototype"
+authors:
+  - family-names: Pereira
+    given-names: João Gonçalo Freitas
+keywords:
+  - distributed systems
+  - satellite swarms
+  - gossip protocols
+  - membership
+  - orbit propagation
+preferred-citation:
+  type: thesis
+  title: "A Decentralized Membership Service for Environments with Dynamic Links"
+  authors:
+    - family-names: Pereira
+      given-names: João Gonçalo Freitas
+  institution:
+    name: NOVA University Lisbon
+  year: 2025

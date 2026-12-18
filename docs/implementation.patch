@@ -1,0 +1,79 @@
+--- a/evaluation/scripts/analyze_state_metrics.py
++++ b/evaluation/scripts/analyze_state_metrics.py
+@@ -3,7 +3,7 @@
+ import glob
+ import os
+ import pickle
+-from collections import defaultdict
++from collections import Counter, defaultdict
+ 
+ import matplotlib.pyplot as plt
+ import numpy as np
+@@ -35,6 +35,12 @@
+     return all_data
+ 
+ 
++def stable_mode(values):
++    """Choose the lexicographically smallest hash if several share the top count."""
++    counts = Counter(values)
++    return min(counts, key=lambda value: (-counts[value], value))
++
++
+ def analyze_state_metrics(all_data):
+     metrics = {}
+ 
+@@ -68,10 +74,10 @@
+         for s in snapshots:
+             hashes = [h for h in s.values()]
+             if hashes:
+-                most_common = max(set(hashes), key=hashes.count)
++                most_common = stable_mode(hashes)
+                 all_state_views.append(most_common)
+         if all_state_views:
+-            majority = max(set(all_state_views), key=all_state_views.count)
++            majority = stable_mode(all_state_views)
+             frac = sum(1 for v in all_state_views if v == majority) / len(all_state_views)
+             convergence[ts] = frac
+ 
+@@ -233,7 +239,10 @@
+     sat_max = max(v["max"] for v in metrics["per_node_saturation"].values()) * 100
+     lines.append(f"Per-node saturation (across timeslots): min={sat_min:.1f}%, avg={sat_avg:.1f}%, max={sat_max:.1f}%")
+ 
+-    final_conv = max(metrics["convergence"].values()) * 100 if metrics["convergence"] else 0
++    series = metrics["convergence"]
++    peak_conv = max(series.values(), default=0) * 100
++    final_conv = series[max(series)] * 100 if series else 0
++    lines.append(f"Peak convergence: {peak_conv:.1f}%")
+     lines.append(f"Final convergence: {final_conv:.1f}%")
+     if metrics["full_convergence"] is not None:
+         lines.append(f"Full convergence achieved at timeslot {metrics['full_convergence']}")
+--- a/satellite-comms/src/main/java/pt/unl/fct/di/novasys/protocols/app/DisseminationApp.java
++++ b/satellite-comms/src/main/java/pt/unl/fct/di/novasys/protocols/app/DisseminationApp.java
+@@ -152,8 +152,9 @@
+         this.cooldownTime = Integer.parseInt(properties.getProperty(COOLDOWN_TIME_PROP, COOLDOWN_TIME_DEFAULT));
+         this.runTime = Integer.parseInt(properties.getProperty(RUN_TIME_PROP, RUN_TIME_DEFAULT));
+         this.disseminationInterval = Integer.parseInt(properties.getProperty(DISSEMINATION_INTERVAL_PROP, DISSEMINATION_INTERVAL_DEFAULT));
+-        final ZonedDateTime zdt = ZonedDateTime.parse(properties.getProperty(START_TIME_PROP), DateTimeFormatter.ISO_OFFSET_DATE_TIME);
+-        this.startTime = zdt.toInstant();
++        final String start = properties.getProperty(START_TIME_PROP, "").trim();
++        this.startTime = start.isEmpty() ? null
++                : ZonedDateTime.parse(start, DateTimeFormatter.ISO_OFFSET_DATE_TIME).toInstant();
+ 
+         subscribeNotification(DeliverNotification.NOTIFICATION_ID, this::uponDeliver);
+         subscribeNotification(NewTimeslot.NOTIFICATION_ID, this::uponNewTimeslot);
+--- a/satellite-comms/src/main/java/pt/unl/fct/di/novasys/protocols/membership/GossipOpportunisticMembership.java
++++ b/satellite-comms/src/main/java/pt/unl/fct/di/novasys/protocols/membership/GossipOpportunisticMembership.java
+@@ -175,6 +175,13 @@
+                 RestrictedTCPChannel.ORBIT_CONFIG_PATH_PROP, RestrictedTCPChannel.ORBIT_CONFIG_PATH_DEFAULT));
+         channelProps.setProperty(RestrictedTCPChannel.SIMULATION_MODE_PROP, props.getProperty(
+                 RestrictedTCPChannel.SIMULATION_MODE_PROP, RestrictedTCPChannel.SIMULATION_MODE_DEFAULT));
++        // The channel constructs the orbit scheduler from this subset of properties.
++        for (String key : new String[]{"simulation_start_date", "simulation_time_step"}) {
++            final String value = props.getProperty(key);
++            if (value != null) {
++                channelProps.setProperty(key, value);
++            }
++        }
+         channelId = createChannel(RestrictedTCPChannel.NAME, channelProps);
+ 
+         registerRequestHandler(GetMembershipRequest.REQUEST_ID, this::uponGetMembershipRequest);
